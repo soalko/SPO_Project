@@ -26,7 +26,7 @@ import java.util.Properties;
  *   db.password=postgres
  *   db.driver=org.postgresql.Driver
  */
-public final class DatabaseManager {
+public final class DatabaseManager implements ConnectionProvider {
 
     private static final String CONFIG_FILE = "db.properties";
 
@@ -69,6 +69,7 @@ public final class DatabaseManager {
      * Возвращает новое соединение с БД.
      * Вызывающий код обязан закрыть его (try-with-resources).
      */
+    @Override
     public Connection getConnection() {
         try {
             return DriverManager.getConnection(url, user, password);

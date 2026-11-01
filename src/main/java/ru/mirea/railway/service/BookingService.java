@@ -1,6 +1,7 @@
 package ru.mirea.railway.service;
 
 import ru.mirea.railway.exception.BusinessException;
+import ru.mirea.railway.exception.ConflictException;
 import ru.mirea.railway.exception.EntityNotFoundException;
 import ru.mirea.railway.exception.ValidationException;
 import ru.mirea.railway.model.Booking;
@@ -85,7 +86,7 @@ public class BookingService {
         BookingStatus from = existing.getStatus();
         BookingStatus to = booking.getStatus();
         if (from != to && !from.canTransitionTo(to)) {
-            throw new ValidationException(BookingValidator.STATUS,
+            throw new ConflictException(BookingValidator.STATUS,
                     "нельзя сменить статус «" + from.getDisplayName() + "» на «"
                             + to.getDisplayName() + "». " + allowedTransitions(from));
         }
@@ -128,12 +129,16 @@ public class BookingService {
     //  СМЕНА СТАТУСА
 
     public void changeStatus(Long bookingId, BookingStatus newStatus) {
+        if (newStatus == null) {
+            throw new ValidationException(BookingValidator.STATUS, "укажите новый статус брони.");
+        }
         Booking booking = findById(bookingId);
         BookingStatus current = booking.getStatus();
 
         if (!current.canTransitionTo(newStatus)) {
-            throw new BusinessException("Нельзя сменить статус «" + current.getDisplayName()
-                    + "» на «" + newStatus.getDisplayName() + "». " + allowedTransitions(current));
+            throw new ConflictException(BookingValidator.STATUS, "нельзя сменить статус «"
+                    + current.getDisplayName() + "» на «" + newStatus.getDisplayName() + "». "
+                    + allowedTransitions(current));
         }
         booking.setStatus(newStatus);
         bookingRepository.update(booking);
@@ -241,7 +246,7 @@ public class BookingService {
     private void requireSeatFree(Booking b) {
         if (bookingRepository.isSeatTaken(b.getTrainNumber(), b.getWagonNumber(),
                 b.getSeatNumber(), b.getDepartureDate())) {
-            throw new ValidationException(BookingValidator.SEAT, String.format(
+            throw new ConflictException(BookingValidator.SEAT, String.format(
                     "место %d в вагоне %d поезда %s на %s уже занято. Выберите другое место или вагон.",
                     b.getSeatNumber(), b.getWagonNumber(), b.getTrainNumber(),
                     b.getDepartureDate().format(DATE_FMT)));

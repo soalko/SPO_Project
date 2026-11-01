@@ -118,6 +118,7 @@ public final class ExcelExporter {
             Cell dateCell = row.createCell(5);
             dateCell.setCellValue(b.getDepartureDate() != null
                     ? b.getDepartureDate().format(DATE_FMT) : "—");
+            dateCell.setCellStyle(dateStyle);
 
             // Время отдельно
             setStringCell(row, 6, b.getDepartureTime() != null

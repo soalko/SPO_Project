@@ -1,8 +1,10 @@
 package ru.mirea.railway.repository.impl;
 
+import ru.mirea.railway.exception.ConflictException;
 import ru.mirea.railway.exception.DatabaseException;
 import ru.mirea.railway.model.Passenger;
 import ru.mirea.railway.repository.PassengerRepository;
+import ru.mirea.railway.util.ConnectionProvider;
 import ru.mirea.railway.util.DatabaseManager;
 
 import java.sql.*;
@@ -18,10 +20,18 @@ import java.util.Optional;
  */
 public class PassengerRepositoryJdbc implements PassengerRepository {
 
-    private final DatabaseManager db;
+    /** SQLSTATE PostgreSQL «нарушение уникальности». */
+    private static final String UNIQUE_VIOLATION = "23505";
+
+    private final ConnectionProvider db;
 
     public PassengerRepositoryJdbc() {
-        this.db = DatabaseManager.getInstance();
+        this(DatabaseManager.getInstance());
+    }
+
+    /** Конструктор для внешнего источника соединений (пул Spring в REST API). */
+    public PassengerRepositoryJdbc(ConnectionProvider connectionProvider) {
+        this.db = connectionProvider;
     }
 
     //  CREATE
@@ -52,6 +62,7 @@ public class PassengerRepositoryJdbc implements PassengerRepository {
             return passenger;
 
         } catch (SQLException e) {
+            throwIfDuplicate(e);
             throw new DatabaseException(
                     "Ошибка сохранения пассажира: " + e.getMessage(), e);
         }
@@ -88,6 +99,7 @@ public class PassengerRepositoryJdbc implements PassengerRepository {
             }
 
         } catch (SQLException e) {
+            throwIfDuplicate(e);
             throw new DatabaseException(
                     "Ошибка обновления пассажира: " + e.getMessage(), e);
         }
@@ -252,5 +264,16 @@ public class PassengerRepositoryJdbc implements PassengerRepository {
                 rs.getString("phone"),
                 rs.getObject("birth_date", LocalDate.class)
         );
+    }
+
+    /** Паспорт или email заняты параллельной транзакцией — сообщаем как о конфликте. */
+    private static void throwIfDuplicate(SQLException e) {
+        if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+            String msg = e.getMessage() == null ? "" : e.getMessage();
+            if (msg.contains("passport")) {
+                throw new ConflictException("Паспорт", "пассажир с таким паспортом уже зарегистрирован.");
+            }
+            throw new ConflictException("Email", "этот адрес уже используется другим пассажиром.");
+        }
     }
 }

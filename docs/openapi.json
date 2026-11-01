@@ -1,0 +1,1504 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Railway Booking API",
+    "description" : "REST API системы бронирования железнодорожных билетов. Аутентификация: JWT (Bearer). Роли: ADMIN, CASHIER, PASSENGER. Ошибки возвращаются в едином формате ApiError.",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "tags" : [ {
+    "name" : "Аутентификация",
+    "description" : "Регистрация, вход, обновление и отзыв токенов"
+  }, {
+    "name" : "Пассажиры",
+    "description" : "CRUD пассажиров"
+  }, {
+    "name" : "Бронирования",
+    "description" : "CRUD броней, смена статуса, проверка места"
+  }, {
+    "name" : "Пользователи",
+    "description" : "Управление учётными записями (ADMIN)"
+  }, {
+    "name" : "Статистика",
+    "description" : "Сводные показатели продаж"
+  }, {
+    "name" : "Аудит",
+    "description" : "Журнал действий пользователей (ADMIN)"
+  } ],
+  "paths" : {
+    "/api/v1/passengers/{id}" : {
+      "get" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Пассажир по id (пассажир — только свой профиль)",
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PassengerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Полностью обновить данные пассажира (пассажир — только свои)",
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PassengerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PassengerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Удалить пассажира вместе с его бронями",
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{id}" : {
+      "get" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Бронь по id (пассажир — только своя)",
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Полностью обновить бронь (с проверкой места и перехода статуса)",
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Удалить бронь (обычно бронь отменяют, а не удаляют)",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/users" : {
+      "get" : {
+        "tags" : [ "Пользователи" ],
+        "summary" : "Список учётных записей с пагинацией и фильтром по роли",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "role",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "CASHIER", "PASSENGER" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseUserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Пользователи" ],
+        "summary" : "Создать учётную запись (например, кассира)",
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passengers" : {
+      "get" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Список пассажиров: поиск по ФИО/email/паспорту, пагинация, сортировка",
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "name" : "search",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePassengerResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Зарегистрировать пассажира в кассе",
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PassengerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PassengerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings" : {
+      "get" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Список броней с фильтрами, пагинацией и сортировкой (пассажир видит только свои)",
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CREATED (Создана)", "CONFIRMED (Подтверждена)", "PAID (Оплачена)", "COMPLETED (Завершена)", "CANCELLED (Отменена)" ]
+          }
+        }, {
+          "name" : "passengerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "trainNumber",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "routeFrom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "routeTo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "dateFrom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "dateTo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseBookingResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Создать бронь (статус CREATED). Пассажир бронирует только на себя",
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register" : {
+      "post" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Регистрация пассажира: профиль + учётная запись PASSENGER, сразу выдаются токены",
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Новая пара токенов по refresh-токену (старый refresh-токен отзывается)",
+        "operationId" : "refresh",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Выход: отзыв refresh-токена",
+        "operationId" : "logout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Вход по email и паролю. После 5 неудачных попыток — блокировка на 15 минут (429)",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/change-password" : {
+      "post" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Смена пароля (все refresh-токены пользователя отзываются)",
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}" : {
+      "get" : {
+        "tags" : [ "Пользователи" ],
+        "summary" : "Учётная запись по id",
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Пользователи" ],
+        "summary" : "Удалить учётную запись",
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Пользователи" ],
+        "summary" : "Изменить роль, заблокировать/разблокировать, привязать пассажира",
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{id}/status" : {
+      "patch" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Сменить статус: CREATED→CONFIRMED→PAID→COMPLETED, отмена из активных. Пассажир — только отмена своей брони",
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statistics" : {
+      "get" : {
+        "tags" : [ "Статистика" ],
+        "summary" : "Пассажиры, брони по статусам, средняя цена, число броней по поездам",
+        "operationId" : "get_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statistics"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passengers/{id}/bookings" : {
+      "get" : {
+        "tags" : [ "Пассажиры" ],
+        "summary" : "Брони пассажира (пассажир — только свои)",
+        "operationId" : "bookingsOf",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseBookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/seat-availability" : {
+      "get" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Проверить, свободно ли место на поезд, вагон и дату",
+        "operationId" : "seatAvailability",
+        "parameters" : [ {
+          "name" : "trainNumber",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "wagonNumber",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "seatNumber",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "departureDate",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeatAvailabilityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "tags" : [ "Аутентификация" ],
+        "summary" : "Текущий пользователь",
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-log" : {
+      "get" : {
+        "tags" : [ "Аудит" ],
+        "summary" : "Журнал аудита с фильтрами по объекту и пользователю (новые записи первыми)",
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "entityType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "entityId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "id,desc"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAuditEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "PassengerRequest" : {
+        "type" : "object",
+        "description" : "Пассажир (запрос)",
+        "properties" : {
+          "fullName" : {
+            "type" : "string",
+            "example" : "Иванов Иван Иванович"
+          },
+          "passportNumber" : {
+            "type" : "string",
+            "example" : "4501 123456"
+          },
+          "email" : {
+            "type" : "string",
+            "example" : "ivanov@mail.ru"
+          },
+          "phone" : {
+            "type" : "string",
+            "example" : "+79001112233"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "1985-03-15"
+          }
+        }
+      },
+      "PassengerResponse" : {
+        "type" : "object",
+        "description" : "Пассажир",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "passportNumber" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "BookingRequest" : {
+        "type" : "object",
+        "description" : "Бронирование (запрос)",
+        "properties" : {
+          "passengerId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 1
+          },
+          "trainNumber" : {
+            "type" : "string",
+            "example" : "016А"
+          },
+          "routeFrom" : {
+            "type" : "string",
+            "example" : "Москва"
+          },
+          "routeTo" : {
+            "type" : "string",
+            "example" : "Санкт-Петербург"
+          },
+          "departureDate" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2026-12-12"
+          },
+          "departureTime" : {
+            "type" : "string",
+            "example" : "08:15"
+          },
+          "wagonNumber" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 5
+          },
+          "seatNumber" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 23
+          },
+          "price" : {
+            "type" : "number",
+            "example" : 3500.0
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATED (Создана)", "CONFIRMED (Подтверждена)", "PAID (Оплачена)", "COMPLETED (Завершена)", "CANCELLED (Отменена)" ],
+            "example" : "CONFIRMED"
+          }
+        },
+        "required" : [ "seatNumber", "wagonNumber" ]
+      },
+      "BookingResponse" : {
+        "type" : "object",
+        "description" : "Бронирование",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "passengerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "passengerFullName" : {
+            "type" : "string"
+          },
+          "trainNumber" : {
+            "type" : "string"
+          },
+          "routeFrom" : {
+            "type" : "string"
+          },
+          "routeTo" : {
+            "type" : "string"
+          },
+          "departureDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "departureTime" : {
+            "type" : "string",
+            "example" : "08:15:00"
+          },
+          "wagonNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seatNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATED (Создана)", "CONFIRMED (Подтверждена)", "PAID (Оплачена)", "COMPLETED (Завершена)", "CANCELLED (Отменена)" ]
+          },
+          "statusName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CreateUserRequest" : {
+        "type" : "object",
+        "description" : "Создание учётной записи (ADMIN)",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "example" : "cashier2@railway.local",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "example" : "Cashier2pass"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "CASHIER", "PASSENGER" ],
+            "example" : "CASHIER"
+          },
+          "passengerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "email", "role" ]
+      },
+      "UserResponse" : {
+        "type" : "object",
+        "description" : "Учётная запись",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "CASHIER", "PASSENGER" ]
+          },
+          "passengerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RegisterRequest" : {
+        "type" : "object",
+        "description" : "Регистрация пассажира",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "example" : "orlov@mail.ru",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "example" : "Orlov2026pass"
+          },
+          "fullName" : {
+            "type" : "string",
+            "example" : "Орлов Дмитрий Сергеевич"
+          },
+          "passportNumber" : {
+            "type" : "string",
+            "example" : "4510 654321"
+          },
+          "phone" : {
+            "type" : "string",
+            "example" : "+79161234567"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "1998-04-12"
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "description" : "Токены доступа",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          },
+          "refreshExpiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserResponse"
+          }
+        }
+      },
+      "RefreshRequest" : {
+        "type" : "object",
+        "description" : "Refresh-токен",
+        "properties" : {
+          "refreshToken" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "refreshToken" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "description" : "Вход",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "example" : "cashier@railway.local",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "example" : "Cashier12345",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "ChangePasswordRequest" : {
+        "type" : "object",
+        "description" : "Смена пароля",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword" ]
+      },
+      "UpdateUserRequest" : {
+        "type" : "object",
+        "description" : "Изменение учётной записи (ADMIN)",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "CASHIER", "PASSENGER" ]
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "passengerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "StatusChangeRequest" : {
+        "type" : "object",
+        "description" : "Новый статус брони",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATED (Создана)", "CONFIRMED (Подтверждена)", "PAID (Оплачена)", "COMPLETED (Завершена)", "CANCELLED (Отменена)" ],
+            "example" : "CONFIRMED"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "PageResponseUserResponse" : {
+        "type" : "object",
+        "description" : "Страница коллекции",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Statistics" : {
+        "type" : "object",
+        "properties" : {
+          "totalPassengers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalBookings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "activeBookings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "completedBookings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cancelledBookings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "averagePrice" : {
+            "type" : "number"
+          },
+          "bookingsByTrain" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
+      },
+      "PageResponsePassengerResponse" : {
+        "type" : "object",
+        "description" : "Страница коллекции",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PassengerResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseBookingResponse" : {
+        "type" : "object",
+        "description" : "Страница коллекции",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SeatAvailabilityResponse" : {
+        "type" : "object",
+        "description" : "Занятость места",
+        "properties" : {
+          "trainNumber" : {
+            "type" : "string"
+          },
+          "wagonNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seatNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "departureDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "available" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AuditEntry" : {
+        "type" : "object",
+        "description" : "Запись журнала аудита",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "userEmail" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "entityId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResponseAuditEntry" : {
+        "type" : "object",
+        "description" : "Страница коллекции",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditEntry"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}

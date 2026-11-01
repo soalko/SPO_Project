@@ -3,17 +3,17 @@
 --  Файл: schema.sql
 
 -- Удаляем БД, если она уже существует (для чистого пересоздания)
-DROP DATABASE IF EXISTS railway_booking;
+DROP DATABASE IF EXISTS spo_railway_booking;
 
 -- Создаём базу данных
-CREATE DATABASE railway_booking
+CREATE DATABASE spo_railway_booking
     WITH ENCODING 'UTF8'
     LC_COLLATE = 'ru_RU.UTF-8'
     LC_CTYPE   = 'ru_RU.UTF-8'
     TEMPLATE   = template0;
 
 -- Подключаемся к созданной БД
-\connect railway_booking;
+\connect spo_railway_booking;
 
 --  Таблица: passengers
 --  Хранит информацию о пассажирах

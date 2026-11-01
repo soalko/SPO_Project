@@ -232,7 +232,9 @@ public class MainController implements Initializable {
             return;
         }
         if (!AlertUtil.confirm("Удаление",
-                "Удалить бронь ID=" + selected.getId() + "?")) return;
+                "Удалить бронь ID=" + selected.getId() + "?")) {
+            return;
+        }
         try {
             bookingService.delete(selected.getId());
             refreshBookings();
@@ -307,7 +309,9 @@ public class MainController implements Initializable {
             return;
         }
         if (!AlertUtil.confirm("Удаление",
-                "Удалить пассажира «" + selected.getFullName() + "» и все его брони?")) return;
+                "Удалить пассажира «" + selected.getFullName() + "» и все его брони?")) {
+            return;
+        }
         try {
             passengerService.delete(selected.getId());
             refreshPassengers();
@@ -443,7 +447,7 @@ public class MainController implements Initializable {
             Comparator.nullsLast(Comparator.naturalOrder())).reversed()); }
     @FXML private void onSortPriceAsc() { sortBookings(Comparator.comparing(Booking::getPrice,
             Comparator.nullsLast(Comparator.naturalOrder()))); }
-    @FXML private void onSortPriceDesc(){ sortBookings(Comparator.comparing(Booking::getPrice,
+    @FXML private void onSortPriceDesc() { sortBookings(Comparator.comparing(Booking::getPrice,
             Comparator.nullsLast(Comparator.naturalOrder())).reversed()); }
 
     private void sortBookings(Comparator<Booking> cmp) {

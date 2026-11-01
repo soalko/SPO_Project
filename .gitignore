@@ -34,3 +34,6 @@ bin/
 
 export/bookings.xlsx
 src/main/resources/db.properties
+### Secrets ###
+application-local.yml
+.env

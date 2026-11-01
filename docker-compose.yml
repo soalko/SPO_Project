@@ -1,0 +1,37 @@
+# Локальный стенд: PostgreSQL + REST API.
+#   cp .env.example .env   # задать пароли и JWT_SECRET
+#   docker compose up --build
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: spo_railway_booking
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Задайте DB_PASSWORD в .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/spo_railway_booking
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Задайте JWT_SECRET в .env}
+      APP_BOOTSTRAP_USERS_0_EMAIL: ${ADMIN_EMAIL:-admin@railway.local}
+      APP_BOOTSTRAP_USERS_0_PASSWORD: ${ADMIN_PASSWORD:?Задайте ADMIN_PASSWORD в .env}
+      APP_BOOTSTRAP_USERS_0_ROLE: ADMIN
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:

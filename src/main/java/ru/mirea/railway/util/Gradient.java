@@ -46,7 +46,8 @@ public final class Gradient {
             double seg = pos * segments;                       // в какой сегмент попали
             int idx = Math.min((int) seg, segments - 1);
             double t = seg - idx;
-            int[] a = stops[idx], b = stops[idx + 1];
+            int[] a = stops[idx];
+            int[] b = stops[idx + 1];
             int r = (int) Math.round(a[0] + t * (b[0] - a[0]));
             int g = (int) Math.round(a[1] + t * (b[1] - a[1]));
             int c = (int) Math.round(a[2] + t * (b[2] - a[2]));
@@ -80,7 +81,9 @@ public final class Gradient {
         double c = v * s;
         double x = c * (1 - Math.abs((h * 6) % 2 - 1));
         double m = v - c;
-        double r, g, b;
+        double r;
+        double g;
+        double b;
         int seg = (int) (h * 6);
         switch (seg) {
             case 0 -> {

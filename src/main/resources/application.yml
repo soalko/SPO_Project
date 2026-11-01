@@ -1,0 +1,71 @@
+# Настройки REST API. Секреты (пароль БД, ключ JWT, пароли служебных учёток)
+# задаются переменными окружения или в файле ./application-local.yml (в .gitignore).
+spring:
+  application:
+    name: railway-booking-api
+  config:
+    import: optional:file:./application-local.yml
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/spo_railway_booking}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  flyway:
+    # Существующая БД без истории миграций принимается за версию 1 (схема этапа 1),
+    # дальше применяются только новые миграции V2+.
+    baseline-on-migrate: true
+    baseline-version: 1
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    format:
+      date: iso
+      time: iso
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:}
+    issuer: railway-booking-api
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    max-login-attempts: 5
+    login-lock-duration: 15m
+    cors-allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
+  bootstrap:
+    users: []
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Railway Booking API
+    version: v1
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json

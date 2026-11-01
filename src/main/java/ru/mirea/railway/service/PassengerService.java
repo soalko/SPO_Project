@@ -1,6 +1,7 @@
 package ru.mirea.railway.service;
 
 import ru.mirea.railway.exception.BusinessException;
+import ru.mirea.railway.exception.ConflictException;
 import ru.mirea.railway.exception.EntityNotFoundException;
 import ru.mirea.railway.model.Passenger;
 import ru.mirea.railway.repository.PassengerRepository;
@@ -116,6 +117,8 @@ public class PassengerService {
                         + " уже используется другим пассажиром. Укажите другой email.");
             }
         });
-        errors.throwIfAny();
+        if (!errors.isEmpty()) {
+            throw new ConflictException(errors.list());
+        }
     }
 }

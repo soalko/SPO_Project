@@ -1,0 +1,21 @@
+# Пример локальных настроек. Скопируйте в application-local.yml (он в .gitignore)
+# и подставьте свои значения. То же можно задать переменными окружения:
+# DB_URL, DB_USER, DB_PASSWORD, JWT_SECRET.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/spo_railway_booking
+    username: postgres
+    password: "<пароль PostgreSQL>"
+
+app:
+  security:
+    # не короче 32 символов, например: openssl rand -base64 48
+    jwt-secret: "<случайная строка>"
+  bootstrap:
+    users:
+      - email: admin@railway.local
+        password: "<пароль администратора>"
+        role: ADMIN
+      - email: cashier@railway.local
+        password: "<пароль кассира>"
+        role: CASHIER

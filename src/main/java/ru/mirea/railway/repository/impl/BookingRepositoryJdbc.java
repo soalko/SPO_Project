@@ -1,9 +1,11 @@
 package ru.mirea.railway.repository.impl;
 
+import ru.mirea.railway.exception.ConflictException;
 import ru.mirea.railway.exception.DatabaseException;
 import ru.mirea.railway.model.Booking;
 import ru.mirea.railway.model.BookingStatus;
 import ru.mirea.railway.repository.BookingRepository;
+import ru.mirea.railway.util.ConnectionProvider;
 import ru.mirea.railway.util.DatabaseManager;
 
 import java.sql.*;
@@ -21,7 +23,10 @@ import java.util.Optional;
  */
 public class BookingRepositoryJdbc implements BookingRepository {
 
-    private final DatabaseManager db;
+    /** SQLSTATE PostgreSQL «нарушение уникальности». */
+    private static final String UNIQUE_VIOLATION = "23505";
+
+    private final ConnectionProvider db;
 
     /** Базовый SELECT с JOIN для получения данных пассажира, если нужно. */
     private static final String BASE_SELECT = """
@@ -32,7 +37,12 @@ public class BookingRepositoryJdbc implements BookingRepository {
             """;
 
     public BookingRepositoryJdbc() {
-        this.db = DatabaseManager.getInstance();
+        this(DatabaseManager.getInstance());
+    }
+
+    /** Конструктор для внешнего источника соединений (пул Spring в REST API). */
+    public BookingRepositoryJdbc(ConnectionProvider connectionProvider) {
+        this.db = connectionProvider;
     }
 
     //  CREATE
@@ -72,6 +82,7 @@ public class BookingRepositoryJdbc implements BookingRepository {
             return booking;
 
         } catch (SQLException e) {
+            throwIfSeatConflict(e, booking);
             throw new DatabaseException(
                     "Ошибка сохранения брони: " + e.getMessage(), e);
         }
@@ -118,6 +129,7 @@ public class BookingRepositoryJdbc implements BookingRepository {
             }
 
         } catch (SQLException e) {
+            throwIfSeatConflict(e, booking);
             throw new DatabaseException(
                     "Ошибка обновления брони: " + e.getMessage(), e);
         }
@@ -350,6 +362,19 @@ public class BookingRepositoryJdbc implements BookingRepository {
 
         } catch (SQLException e) {
             throw new DatabaseException("Ошибка подсчёта", e);
+        }
+    }
+
+    /**
+     * Два кассира одновременно продают одно место: проверка в сервисе прошла у обоих,
+     * но уникальный индекс БД пропустит только одну бронь. Второй получает понятный конфликт.
+     */
+    private static void throwIfSeatConflict(SQLException e, Booking b) {
+        if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+            throw new ConflictException("Место", String.format(
+                    "место %d в вагоне %d поезда %s на %s уже занято.",
+                    b.getSeatNumber(), b.getWagonNumber(), b.getTrainNumber(),
+                    b.getDepartureDate()));
         }
     }
 

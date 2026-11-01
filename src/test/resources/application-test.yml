@@ -1,0 +1,10 @@
+# Профиль интеграционных тестов. Подключение к БД задаётся в AbstractApiIT
+# (переменные TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD) и всегда указывает на тестовую базу.
+app:
+  security:
+    jwt-secret: "integration-tests-only-secret-0123456789abcdef"
+  bootstrap:
+    users: []
+logging:
+  level:
+    root: WARN

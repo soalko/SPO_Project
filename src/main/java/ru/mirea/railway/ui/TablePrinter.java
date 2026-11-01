@@ -1,6 +1,5 @@
 package ru.mirea.railway.ui;
 
-import static ru.mirea.railway.util.Ansi.*;
 import static ru.mirea.railway.util.Gradient.*;
 
 import ru.mirea.railway.model.Booking;
@@ -23,7 +22,8 @@ public final class TablePrinter {
             return;
         }
         String fmt = "| %-4s | %-30s | %-14s | %-25s | %-16s | %-10s |";
-        String sep = "+------+--------------------------------+----------------+---------------------------+------------------+------------+";
+        String sep = "+------+--------------------------------+----------------+"
+                + "---------------------------+------------------+------------+";
 
         System.out.println(between(sep, PINK, VIOLET));
         System.out.println(between(String.format(fmt, "ID", "ФИО", "Паспорт", "Email", "Телефон", "Дата рожд."), PINK, VIOLET));
@@ -47,7 +47,8 @@ public final class TablePrinter {
             return;
         }
         String fmt = "| %-4s | %-4s | %-6s | %-15s | %-15s | %-10s | %-5s | %-4s | %-9s | %-12s |";
-        String sep = "+------+------+--------+-----------------+-----------------+------------+-------+------+-----------+--------------+";
+        String sep = "+------+------+--------+-----------------+-----------------+"
+                + "------------+-------+------+-----------+--------------+";
 
         System.out.println(between(sep, PINK, VIOLET));
         System.out.println(between(String.format(fmt, "ID", "Пас.", "Поезд", "Откуда", "Куда",

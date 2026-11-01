@@ -5,7 +5,10 @@ import ru.mirea.railway.ui.ConsoleMenu;
 /**
  * Точка входа в приложение.
  */
-public class Main {
+public final class Main {
+
+    private Main() {
+    }
 
     public static void main(String[] args) {
         try {

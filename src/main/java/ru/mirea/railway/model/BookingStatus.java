@@ -56,7 +56,7 @@ public enum BookingStatus {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
                     "Некорректный статус: '" + value + "'. Допустимые значения: "
-                            + java.util.Arrays.toString(BookingStatus.values()));
+                            + java.util.Arrays.toString(values()));
         }
     }
 

@@ -32,7 +32,7 @@ public final class Ansi {
     }
 
     public static String pink(String text)      { return HOT_PINK + text + RESET; }
-    public static String brightPink(String text){ return BRIGHT_PINK + text + RESET; }
+    public static String brightPink(String text) { return BRIGHT_PINK + text + RESET; }
     public static String magenta(String text)   { return BRIGHT_MAGENTA + text + RESET; }
     public static String bold(String text)      { return BOLD + text + RESET; }
 }

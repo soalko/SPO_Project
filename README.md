@@ -1,10 +1,60 @@
 # Railway Booking System
 ### Система бронирования железнодорожных билетов
 
-Консольная информационная система на Java для управления пассажирами
-и бронированием железнодорожных билетов. Данные хранятся в PostgreSQL,
-доступ осуществляется через JDBC. Проект реализован по многослойной
-архитектуре (Console UI → Service → Repository → Database).
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
+Монолитное приложение на Java 21 для бронирования железнодорожных билетов:
+
+- **REST API** (Spring Boot 3.5) с аутентификацией по **JWT** и ролями ADMIN / CASHIER / PASSENGER;
+- **десктопный клиент** (JavaFX) и консольное меню — этап 1 (MVP);
+- общий слой бизнес-правил и JDBC-репозиториев: правило написано один раз и работает в обоих клиентах;
+- PostgreSQL 15, схема ведётся миграциями **Flyway**;
+- документация API генерируется из кода (**OpenAPI 3 / Swagger UI**);
+- CI/CD в **GitHub Actions**: Checkstyle + PMD → модульные и интеграционные тесты → Docker-образ в GHCR.
+
+```
+Клиенты: JavaFX / консоль        HTTP-клиенты (веб, мобильные, Swagger UI)
+              │                                  │  JSON + Bearer JWT
+              │                   Контроллеры REST (ru.mirea.railway.api.*)
+              │                   Сервисы API: права на объект, аудит, транзакции
+              └──────────┬───────────────────────┘
+          Доменные сервисы и валидаторы (бизнес-правила 1–6)
+          JDBC-репозитории (PreparedStatement)
+                         │
+                   PostgreSQL 15 (Flyway V1–V4)
+```
+
+Документация: [API-контракт](docs/API.md) · [схема БД](docs/DATABASE.md) · [OpenAPI](docs/openapi.json)
+
+---
+
+## Быстрый старт
+
+Требуется JDK 21+, Maven 3.9+, PostgreSQL 15.
+
+```bash
+# 1. База данных (копия рабочей БД уже создана как spo_railway_booking).
+#    С нуля: psql -U postgres -f database/schema.sql && psql -U postgres -d spo_railway_booking -f database/data.sql
+# 2. Секреты
+cp application-local.example.yml application-local.yml   # пароль БД, JWT-секрет, учётки admin/cashier
+# 3. REST API → http://localhost:8080/swagger-ui.html
+mvn spring-boot:run
+# 4. Десктопный клиент (настройки подключения: src/main/resources/db.properties)
+mvn javafx:run
+```
+
+Через Docker: `cp .env.example .env && docker compose up --build`.
+
+### Проверки, как в CI
+
+```bash
+mvn checkstyle:check                 # стиль кода
+mvn -DskipTests compile pmd:check    # статический анализ
+TEST_DB_PASSWORD=<пароль> mvn verify # линтеры + 56 модульных + 31 интеграционный тест + покрытие JaCoCo
+```
+
+Интеграционные тесты работают с отдельной базой `spo_railway_booking_test`
+(переменные `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD`) и очищают её перед каждым тестом.
 
 ---
 
@@ -83,7 +133,11 @@
 
 ---
 
+## Создание БД вручную
+
 ```bash
 psql -U postgres -f database/schema.sql
-psql -U postgres -d railway_booking -f database/data.sql
+psql -U postgres -d spo_railway_booking -f database/data.sql
 ```
+
+Дальнейшие изменения схемы (V2–V4) применяет Flyway при запуске API — см. [docs/DATABASE.md](docs/DATABASE.md).
