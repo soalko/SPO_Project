@@ -6,3 +6,4 @@ export
 application-local.yml
 .env
 *.iml
+.pr3

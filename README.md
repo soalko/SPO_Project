@@ -141,3 +141,7 @@ psql -U postgres -d spo_railway_booking -f database/data.sql
 ```
 
 Дальнейшие изменения схемы (V2–V4) применяет Flyway при запуске API — см. [docs/DATABASE.md](docs/DATABASE.md).
+
+### Практическая работа № 3
+
+[Развёртывание HTTPS-стенда, мониторинг и воспроизведение испытаний](deploy/pr3/README.md).

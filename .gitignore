@@ -37,3 +37,6 @@ src/main/resources/db.properties
 ### Secrets ###
 application-local.yml
 .env
+
+# Локальные секреты и сертификат учебного развёртывания
+/.pr3/
