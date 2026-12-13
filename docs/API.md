@@ -10,7 +10,7 @@
 2. Каждый запрос: заголовок `Authorization: Bearer <accessToken>`.
 3. Истёк access-токен → `POST /api/v1/auth/refresh` с `refreshToken`. Refresh-токен одноразовый (ротация);
    повтор уже использованного токена считается кражей и отзывает все сеансы пользователя.
-4. `POST /api/v1/auth/logout` отзывает refresh-токен.
+4. `POST /api/v1/auth/logout` отзывает refresh-токен и связанный JWT. С каждой парой связан уникальный jti. При обращении сервер сверяет его с активным сеансом, актуальными ролью, профилем и состоянием аккаунта. После обновления пары используйте новый JWT.
 
 Claims access-токена: `sub` (id пользователя), `email`, `roles` (`["ADMIN"|"CASHIER"|"PASSENGER"]`),
 `pid` (id профиля пассажира), `iss`, `iat`, `exp`, `jti`.
@@ -53,6 +53,11 @@ Claims access-токена: `sub` (id пользователя), `email`, `roles
 | 24 | DELETE | `/api/v1/users/{id}` | ADMIN | Удалить учётную запись (кроме своей) | 204 | 403, 404, 409 |
 | 25 | GET | `/api/v1/statistics` | ADMIN, CASHIER | Сводка: пассажиры, брони по статусам, средняя цена, брони по поездам | 200 | 403 |
 | 26 | GET | `/api/v1/audit-log` | ADMIN | Журнал действий: фильтры по объекту и пользователю | 200 | 403 |
+| 27 | GET | `/api/v1/bookings/occupied-seats` | все роли | Параметры trainNumber, wagonNumber и departureDate. Ответ — массив номеров, например [2, 23] | 200 | 400, 401 |
+| 28 | POST | `/api/v1/feedback` | все роли | Оценка rating от 1 до 5 и непустой message до 500 символов | 201 | 400, 401 |
+| 29 | GET | `/api/v1/feedback` | ADMIN | Страница отзывов по убыванию id, параметры page и size | 200 | 400, 401, 403 |
+
+Клиент доступен по `/` без токена. Отменённую или завершённую бронь изменить через PUT нельзя. Статус PAID фиксирует приём денег кассиром.
 
 Служебные (без токена): `GET /actuator/health`, `GET /actuator/info`, `GET /v3/api-docs`, `GET /swagger-ui.html`.
 
@@ -76,14 +81,14 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 Content-Type: application/json
 
 {"passengerId": 1, "trainNumber": "016А", "routeFrom": "Москва", "routeTo": "Санкт-Петербург",
- "departureDate": "2026-11-12", "departureTime": "08:15", "wagonNumber": 5, "seatNumber": 23, "price": 3500}
+ "departureDate": "2027-01-12", "departureTime": "08:15", "wagonNumber": 5, "seatNumber": 23, "price": 3500}
 ```
 
 `201 Created`, `Location: /api/v1/bookings/16`:
 
 ```json
 {"id": 16, "passengerId": 1, "passengerFullName": "Иванов Иван Иванович", "trainNumber": "016А",
- "routeFrom": "Москва", "routeTo": "Санкт-Петербург", "departureDate": "2026-11-12",
+ "routeFrom": "Москва", "routeTo": "Санкт-Петербург", "departureDate": "2027-01-12",
  "departureTime": "08:15:00", "wagonNumber": 5, "seatNumber": 23, "price": 3500.00,
  "status": "CREATED", "statusName": "Создана", "createdAt": "2026-11-01T16:38:46.936511"}
 ```
@@ -94,7 +99,7 @@ Content-Type: application/json
 {"timestamp": "2026-11-01T16:38:46.961+03:00", "status": 409, "error": "Conflict", "code": "CONFLICT",
  "message": "Операция конфликтует с текущими данными", "path": "/api/v1/bookings",
  "errors": [{"field": "seatNumber", "label": "Место",
-             "message": "место 23 в вагоне 5 поезда 016А на 12.11.2026 уже занято. Выберите другое место или вагон."}]}
+             "message": "место 23 в вагоне 5 поезда 016А на 12.01.2027 уже занято. Выберите другое место или вагон."}]}
 ```
 
 | HTTP | `code` | Когда |

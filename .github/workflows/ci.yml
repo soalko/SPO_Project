@@ -81,6 +81,7 @@ jobs:
         with:
           name: railway-booking-jar
           path: target/railway-booking.jar
+          if-no-files-found: error
 
   docker:
     name: Docker-образ → GHCR
@@ -133,6 +134,10 @@ jobs:
             -e DB_PASSWORD -e JWT_SECRET "$IMAGE:$GITHUB_SHA"
           curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 \
             --max-time 5 http://127.0.0.1:18080/actuator/health | jq -e '.status == "UP"'
+          curl -fsS http://127.0.0.1:18080/ | grep -q 'rail.js'
+          curl -fsS http://127.0.0.1:18080/rail.js -o /tmp/rail.js
+          node --check /tmp/rail.js
+          python3 deploy/pr3/verify.py --local-http --port 18080
       - name: Диагностика при ошибке запуска
         if: failure()
         run: docker logs --tail 100 smoke-api || true

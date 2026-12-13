@@ -2,6 +2,8 @@ package ru.mirea.railway.api.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -41,6 +43,25 @@ public class JwtConfig {
     }
 
     @Bean
+    public JwtDecoder sessionDecoder(SecretKey key, SecurityProperties props, JdbcTemplate jdbc) {
+        JwtDecoder signed = jwtDecoder(key, props);
+        return token -> {
+            Jwt jwt = signed.decode(token);
+            CurrentUser actor = CurrentUser.from(jwt);
+            Boolean active = jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM refresh_tokens t JOIN users u ON u.id = t.user_id
+                        WHERE t.access_id = CAST(? AS uuid) AND t.revoked_at IS NULL AND t.expires_at > NOW()
+                          AND u.enabled AND u.id = ? AND u.role = ? AND u.passenger_id IS NOT DISTINCT FROM CAST(? AS bigint)
+                    )
+                    """, Boolean.class, jwt.getId(), actor.id(), actor.role().name(), actor.passengerId());
+            if (!Boolean.TRUE.equals(active)) {
+                throw new BadJwtException("Сеанс завершён");
+            }
+            return jwt;
+        };
+    }
+
     public JwtDecoder jwtDecoder(SecretKey key, SecurityProperties props) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
                 .macAlgorithm(MacAlgorithm.HS256)

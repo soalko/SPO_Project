@@ -9,8 +9,9 @@ PostgreSQL 15, база `spo_railway_booking`. Схема ведётся миг�
 | V2 | `seat_unique_for_active_bookings` | Уникальность места только среди неотменённых броней (US-1) |
 | V3 | `users_and_refresh_tokens` | Учётные записи с ролями и refresh-токены для JWT |
 | V4 | `audit_log` | Журнал действий пользователей |
+| V5 | `sessions_and_feedback` | UUID сеанса, уникальность email без учёта регистра, отзывы |
 
-![ER-диаграмма](er-diagram.png)
+Перед обновлением БД проверьте наличие совпадающих адресов запросом `SELECT lower(email), count(*) FROM passengers GROUP BY lower(email) HAVING count(*) > 1`. При совпадениях проверьте профили вручную. Миграция не объединяет записи. После обновления старые JWT требуют обновления пары или повторного входа.
 
 ```mermaid
 erDiagram
@@ -19,6 +20,15 @@ erDiagram
     USERS ||--o{ REFRESH_TOKENS : "сеансы"
     USERS |o--o{ AUDIT_LOG : "действия"
 
+    USERS |o--o{ FEEDBACK : "отзывы"
+
+    FEEDBACK {
+        bigserial id PK
+        bigint user_id FK
+        smallint rating
+        varchar message
+        timestamp created_at
+    }
     PASSENGERS {
         bigserial id PK
         varchar full_name
@@ -54,6 +64,7 @@ erDiagram
         bigserial id PK
         bigint user_id FK
         char token_hash UK
+        uuid access_id UK
         timestamp expires_at
         timestamp revoked_at
         timestamp created_at
@@ -78,7 +89,7 @@ erDiagram
 | bookings | `chk_bookings_*` | Вагон и место ≥ 1, цена > 0, статус из списка, станции различны |
 | bookings | `fk_bookings_passenger` ON DELETE CASCADE | Брони удаляются вместе с пассажиром |
 | bookings | индексы по passenger_id, status, departure_date, train_number, (route_from, route_to) | Фильтры и сортировки API |
-| passengers | `uq_passengers_passport`, `uq_passengers_email` | Уникальность бизнес-ключей |
+| passengers | `uq_passengers_passport`, `uq_passengers_email`, `uq_passengers_email_ci` | Уникальность бизнес-ключей |
 | users | `uq_users_email`, `chk_users_email` (нижний регистр) | Один логин — одна учётная запись |
 | users | `chk_users_role` | Роли ADMIN / CASHIER / PASSENGER |
 | users | `fk_users_passenger` ON DELETE SET NULL, `uq_users_passenger` | Одна учётная запись на профиль пассажира |

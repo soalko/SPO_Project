@@ -113,7 +113,16 @@
     </dependencies>
 
     <build>
+        <finalName>railway-booking</finalName>
         <plugins>
+            <!-- Настройки локального JavaFX не должны попадать в серверный архив. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <excludes><exclude>db.properties</exclude></excludes>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -129,7 +138,6 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <mainClass>ru.mirea.railway.api.RailwayApiApplication</mainClass>
-                    <finalName>railway-booking</finalName>
                     <excludeGroupIds>org.openjfx</excludeGroupIds>
                 </configuration>
             </plugin>

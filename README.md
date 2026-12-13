@@ -3,17 +3,20 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
+**Демонстрация на macOS** — запустите [Demo.command](Demo.command) и откройте [локальный стенд](http://127.0.0.1:18560). Логины и начальные пароли появятся в терминале. [Сценарий защиты и проверка MVP](docs/DEMO.md).
+
 Монолитное приложение на Java 21 для бронирования железнодорожных билетов:
 
+- **Веб-клиент «По пути»** на корневой странице. Пассажиры, брони, выбор места, печать карточки, статистика, отзывы, управление доступом и аудит.
 - **REST API** (Spring Boot 3.5) с аутентификацией по **JWT** и ролями ADMIN / CASHIER / PASSENGER;
 - **десктопный клиент** (JavaFX) и консольное меню — этап 1 (MVP);
-- общий слой бизнес-правил и JDBC-репозиториев: правило написано один раз и работает в обоих клиентах;
+- общий слой бизнес-правил и JDBC-репозиториев: правило написано один раз и работает в трёх клиентах;
 - PostgreSQL 15, схема ведётся миграциями **Flyway**;
 - документация API генерируется из кода (**OpenAPI 3 / Swagger UI**);
 - CI/CD в **GitHub Actions**: Checkstyle + PMD → модульные и интеграционные тесты → Docker-образ в GHCR.
 
 ```
-Клиенты: JavaFX / консоль        HTTP-клиенты (веб, мобильные, Swagger UI)
+Клиенты: JavaFX / консоль        Веб-клиент «По пути» / Swagger UI
               │                                  │  JSON + Bearer JWT
               │                   Контроллеры REST (ru.mirea.railway.api.*)
               │                   Сервисы API: права на объект, аудит, транзакции
@@ -21,7 +24,7 @@
           Доменные сервисы и валидаторы (бизнес-правила 1–6)
           JDBC-репозитории (PreparedStatement)
                          │
-                   PostgreSQL 15 (Flyway V1–V4)
+                   PostgreSQL 15 (Flyway V1–V5)
 ```
 
 Документация: [API-контракт](docs/API.md) · [схема БД](docs/DATABASE.md) · [OpenAPI](docs/openapi.json)
@@ -30,27 +33,27 @@
 
 ## Быстрый старт
 
-Требуется JDK 21+, Maven 3.9+, PostgreSQL 15.
+Требуется JDK 21 или 25, Maven 3.9+, PostgreSQL 15.
 
 ```bash
-# 1. База данных (копия рабочей БД уже создана как spo_railway_booking).
-#    С нуля: psql -U postgres -f database/schema.sql && psql -U postgres -d spo_railway_booking -f database/data.sql
-# 2. Секреты
-cp application-local.example.yml application-local.yml   # пароль БД, JWT-секрет, учётки admin/cashier
-# 3. REST API → http://localhost:8080/swagger-ui.html
+# 1. Для нового стенда создайте пустую базу. Flyway подготовит таблицы при старте.
+createdb -U postgres -E UTF8 -T template0 spo_railway_booking
+# 2. Задайте в локальном файле адрес БД, пароль, ключ JWT и учётные записи.
+test -f application-local.yml || cp application-local.example.yml application-local.yml
+# 3. Веб-клиент → http://localhost:8080/ и Swagger → /swagger-ui.html
 mvn spring-boot:run
 # 4. Десктопный клиент (настройки подключения: src/main/resources/db.properties)
 mvn javafx:run
 ```
 
-Через Docker: `cp .env.example .env && docker compose up --build`.
+Для Docker создайте .env из .env.example, если файла ещё нет. Задайте свои секреты и выполните `docker compose up --build`. Откройте http://localhost:8080/. Через аккаунт администратора добавьте кассира. Для HTTPS см. deploy/pr3/README.md.
 
 ### Проверки, как в CI
 
 ```bash
 mvn checkstyle:check                 # стиль кода
 mvn -DskipTests compile pmd:check    # статический анализ
-TEST_DB_PASSWORD=<пароль> mvn verify # линтеры + 56 модульных + 31 интеграционный тест + покрытие JaCoCo
+TEST_DB_PASSWORD=<пароль> mvn verify # линтеры + 56 модульных + 37 интеграционных тестов + покрытие JaCoCo
 ```
 
 Интеграционные тесты работают с отдельной базой `spo_railway_booking_test`
@@ -133,14 +136,13 @@ TEST_DB_PASSWORD=<пароль> mvn verify # линтеры + 56 модульн�
 
 ---
 
-## Создание БД вручную
+## Существующая БД
 
-```bash
-psql -U postgres -f database/schema.sql
-psql -U postgres -d spo_railway_booking -f database/data.sql
-```
+Сделайте резервную копию перед обновлением. Схему этапа 1 Flyway принимает за V1 и применяет V2–V5. [Описание схемы и проверка адресов](docs/DATABASE.md).
 
-Дальнейшие изменения схемы (V2–V4) применяет Flyway при запуске API — см. [docs/DATABASE.md](docs/DATABASE.md).
+**Внимание.** Старые скрипты в database/ пересоздают БД и очищают таблицы. Для запуска проекта они не нужны. Не выполняйте их на базе с нужными данными.
+
+Для JavaFX и консоли создайте локальный src/main/resources/db.properties с полями db.url, db.user, db.password и db.driver (org.postgresql.Driver). Используйте отдельную учебную базу после запуска API и применения миграций.
 
 ### Практическая работа № 3
 

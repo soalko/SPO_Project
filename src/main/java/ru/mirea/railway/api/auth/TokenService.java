@@ -37,13 +37,17 @@ public class TokenService {
 
     /** JWT с ролью и идентификаторами пользователя, подписанный HS256. */
     public String issueAccessToken(AppUser user) {
+        return issueAccessToken(user, UUID.randomUUID());
+    }
+
+    String issueAccessToken(AppUser user, UUID accessId) {
         Instant now = Instant.now();
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(props.issuer())
                 .issuedAt(now)
                 .expiresAt(now.plus(props.accessTokenTtl()))
                 .subject(String.valueOf(user.id()))
-                .id(UUID.randomUUID().toString())
+                .id(accessId.toString())
                 .claim(TokenClaims.EMAIL, user.email())
                 .claim(TokenClaims.ROLES, List.of(user.role().name()));
         if (user.passengerId() != null) {

@@ -14,10 +14,13 @@ from urllib.request import Request, urlopen
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8443)
-    parser.add_argument("--ca", required=True, help="Доверенный сертификат PEM")
+    transport = parser.add_mutually_exclusive_group(required=True)
+    transport.add_argument("--local-http", action="store_true", help="Без TLS только на 127.0.0.1")
+    transport.add_argument("--ca", help="Доверенный сертификат PEM")
     args = parser.parse_args()
-    base = f"https://127.0.0.1:{args.port}"
-    context = ssl.create_default_context(cafile=args.ca)
+    scheme = "http" if args.local_http else "https"
+    base = f"{scheme}://127.0.0.1:{args.port}"
+    context = None if args.local_http else ssl.create_default_context(cafile=args.ca)
 
     def request(path, *, token=None, body=None, method=None, expected=200):
         headers = {"Content-Type": "application/json"}

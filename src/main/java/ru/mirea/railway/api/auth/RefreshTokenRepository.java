@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Хранение хешей refresh-токенов. Сами токены в БД не попадают. */
 @Repository
@@ -17,10 +18,14 @@ public class RefreshTokenRepository {
         this.jdbc = jdbc;
     }
 
-    public void insert(long userId, String tokenHash, LocalDateTime expiresAt) {
-        jdbc.update("INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (:uid, :hash, :exp)",
+    public void insert(long userId, UUID accessId, String tokenHash, LocalDateTime expiresAt) {
+        jdbc.update("""
+                        INSERT INTO refresh_tokens (user_id, access_id, token_hash, expires_at)
+                        VALUES (:uid, :access, :hash, :exp)
+                        """,
                 new MapSqlParameterSource()
                         .addValue("uid", userId)
+                        .addValue("access", accessId)
                         .addValue("hash", tokenHash)
                         .addValue("exp", expiresAt));
     }

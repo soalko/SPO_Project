@@ -30,7 +30,8 @@ class OpenApiContractIT extends AbstractApiIT {
             "PUT /api/v1/bookings/{id}", "DELETE /api/v1/bookings/{id}", "PATCH /api/v1/bookings/{id}/status",
             "GET /api/v1/bookings/seat-availability", "GET /api/v1/users", "POST /api/v1/users",
             "GET /api/v1/users/{id}", "PATCH /api/v1/users/{id}", "DELETE /api/v1/users/{id}",
-            "GET /api/v1/statistics", "GET /api/v1/audit-log");
+            "GET /api/v1/statistics", "GET /api/v1/audit-log",
+            "GET /api/v1/bookings/occupied-seats", "GET /api/v1/feedback", "POST /api/v1/feedback");
 
     @Test
     void specificationListsEveryEndpointAndBearerAuth() throws Exception {

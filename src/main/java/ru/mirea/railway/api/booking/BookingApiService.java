@@ -7,13 +7,15 @@ import ru.mirea.railway.api.common.ForbiddenException;
 import ru.mirea.railway.api.common.PageQuery;
 import ru.mirea.railway.api.common.PageResponse;
 import ru.mirea.railway.api.security.CurrentUser;
-import ru.mirea.railway.exception.BusinessException;
+import ru.mirea.railway.util.InputValidator;
+import ru.mirea.railway.validation.BookingValidator;
 import ru.mirea.railway.exception.ValidationException;
 import ru.mirea.railway.model.Booking;
 import ru.mirea.railway.model.BookingStatus;
 import ru.mirea.railway.service.BookingService;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Сценарии API над бронями: права на объект, аудит, транзакции.
@@ -74,6 +76,7 @@ public class BookingApiService {
 
     @Transactional
     public BookingResponse update(long id, BookingRequest req, CurrentUser user) {
+        query.lock(id);
         Booking existing = bookings.findById(id);
         BookingStatus status = req.status() == null ? existing.getStatus() : req.status();
         bookings.update(req.toModel(id, req.passengerId(), status));
@@ -88,6 +91,7 @@ public class BookingApiService {
      */
     @Transactional
     public BookingResponse changeStatus(long id, BookingStatus status, CurrentUser user) {
+        query.lock(id);
         Booking b = bookings.findById(id);
         requireOwner(b, user);
         if (user.isPassenger() && status != BookingStatus.CANCELLED) {
@@ -101,6 +105,7 @@ public class BookingApiService {
 
     @Transactional
     public void delete(long id, CurrentUser user) {
+        query.lock(id);
         Booking b = bookings.findById(id);
         bookings.delete(id);
         audit.log(user, AuditService.DELETE, AuditService.BOOKING, id, describe(b));
@@ -108,11 +113,22 @@ public class BookingApiService {
 
     @Transactional(readOnly = true)
     public SeatAvailabilityResponse seatAvailability(String trainNumber, int wagon, int seat, LocalDate date) {
-        if (trainNumber == null || trainNumber.isBlank()) {
-            throw new BusinessException("Укажите номер поезда");
+        if (seat < 1 || seat > BookingValidator.MAX_SEAT) {
+            throw new ValidationException("seatNumber", "укажите место от 1 до 50.");
         }
-        boolean taken = bookings.isSeatTaken(trainNumber.trim(), wagon, seat, date);
+        boolean taken = occupiedSeats(trainNumber, wagon, date).contains(seat);
         return new SeatAvailabilityResponse(trainNumber.trim(), wagon, seat, date, !taken);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Integer> occupiedSeats(String train, int wagon, LocalDate date) {
+        if (train == null || !train.trim().matches(InputValidator.TRAIN_REGEX)) {
+            throw new ValidationException("trainNumber", "укажите номер поезда, например 016А.");
+        }
+        if (wagon < 1 || wagon > BookingValidator.MAX_WAGON) {
+            throw new ValidationException("wagonNumber", "укажите вагон от 1 до 20.");
+        }
+        return query.occupiedSeats(train.trim(), wagon, date);
     }
 
     private static void requireOwner(Booking b, CurrentUser user) {

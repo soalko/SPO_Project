@@ -220,6 +220,10 @@ public class MainController implements Initializable {
             AlertUtil.warn("Не выбрана запись", "Выберите строку для редактирования.");
             return;
         }
+        if (selected.getStatus() == BookingStatus.CANCELLED || selected.getStatus() == BookingStatus.COMPLETED) {
+            AlertUtil.warn("Бронь закрыта", "Отменённую или завершённую бронь изменить нельзя.");
+            return;
+        }
         Booking updated = openBookingForm(selected);
         if (updated != null) refreshBookings();
     }

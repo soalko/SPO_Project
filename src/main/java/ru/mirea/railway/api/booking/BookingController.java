@@ -25,6 +25,7 @@ import ru.mirea.railway.model.BookingStatus;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.List;
 
 /** Ресурс «Бронирования». */
 @RestController
@@ -58,6 +59,13 @@ public class BookingController {
                 PageQuery.of(page, size, sort, BookingQueryRepository.SORT_FIELDS, "departureDate"),
                 CurrentUser.from(jwt));
         return ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.totalItems())).body(result);
+    }
+
+    @GetMapping("/occupied-seats")
+    @Operation(summary = "Номера занятых мест в вагоне без данных пассажиров")
+    public List<Integer> occupiedSeats(@RequestParam String trainNumber, @RequestParam int wagonNumber,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate departureDate) {
+        return service.occupiedSeats(trainNumber, wagonNumber, departureDate);
     }
 
     @GetMapping("/seat-availability")

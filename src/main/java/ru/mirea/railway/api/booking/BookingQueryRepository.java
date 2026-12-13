@@ -70,6 +70,18 @@ public class BookingQueryRepository {
         return n == null ? 0 : n;
     }
 
+    /** Сериализуем конкурирующие операции, прежде чем читать владельца и статус. */
+    public void lock(long id) {
+        jdbc.queryForList("SELECT id FROM bookings WHERE id = :id FOR UPDATE", Map.of("id", id), Long.class);
+    }
+
+    public List<Integer> occupiedSeats(String train, int wagon, LocalDate date) {
+        return jdbc.queryForList("""
+                SELECT seat_number FROM bookings WHERE train_number = :train AND wagon_number = :wagon
+                  AND departure_date = :date AND status <> 'CANCELLED' ORDER BY seat_number
+                """, Map.of("train", train, "wagon", wagon, "date", date), Integer.class);
+    }
+
     public String passengerFullName(long passengerId) {
         return jdbc.query("SELECT full_name FROM passengers WHERE id = :id",
                 new MapSqlParameterSource("id", passengerId), (rs, n) -> rs.getString(1))

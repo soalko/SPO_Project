@@ -19,6 +19,7 @@ import ru.mirea.railway.model.Passenger;
 import ru.mirea.railway.service.PassengerService;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Жизненный цикл аутентификации: регистрация, вход, обновление (с ротацией),
@@ -109,7 +110,7 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    /** Выход: refresh-токен отзывается. Access-токен истекает сам (короткий срок жизни). */
+    /** Выход: refresh-токен отзывается. Связанный JWT также теряет силу. */
     @Transactional
     public void logout(String refreshToken, CurrentUser current) {
         refreshTokens.findByHashForUpdate(TokenService.sha256(refreshToken))
@@ -141,9 +142,10 @@ public class AuthService {
 
     private TokenResponse issueTokens(AppUser user) {
         String refresh = tokenService.newRefreshToken();
-        refreshTokens.insert(user.id(), TokenService.sha256(refresh),
+        UUID accessId = UUID.randomUUID();
+        refreshTokens.insert(user.id(), accessId, TokenService.sha256(refresh),
                 LocalDateTime.now().plusSeconds(tokenService.refreshTtlSeconds()));
-        return new TokenResponse(tokenService.issueAccessToken(user), "Bearer", tokenService.accessTtlSeconds(),
+        return new TokenResponse(tokenService.issueAccessToken(user, accessId), "Bearer", tokenService.accessTtlSeconds(),
                 refresh, tokenService.refreshTtlSeconds(), UserResponse.from(user));
     }
 }

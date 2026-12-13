@@ -353,11 +353,67 @@
         }
       }
     },
+    "/api/v1/feedback" : {
+      "get" : {
+        "tags" : [ "Обратная связь" ],
+        "summary" : "Отзывы, сначала последние (ADMIN)",
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseEntry"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Обратная связь" ],
+        "summary" : "Оставить оценку от 1 до 5 и комментарий",
+        "operationId" : "submit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Review"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        }
+      }
+    },
     "/api/v1/bookings" : {
       "get" : {
         "tags" : [ "Бронирования" ],
         "summary" : "Список броней с фильтрами, пагинацией и сортировкой (пассажир видит только свои)",
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -852,6 +908,53 @@
         }
       }
     },
+    "/api/v1/bookings/occupied-seats" : {
+      "get" : {
+        "tags" : [ "Бронирования" ],
+        "summary" : "Номера занятых мест в вагоне без данных пассажиров",
+        "operationId" : "occupiedSeats",
+        "parameters" : [ {
+          "name" : "trainNumber",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "wagonNumber",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "departureDate",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me" : {
       "get" : {
         "tags" : [ "Аутентификация" ],
@@ -875,7 +978,7 @@
       "get" : {
         "tags" : [ "Аудит" ],
         "summary" : "Журнал аудита с фильтрами по объекту и пользователю (новые записи первыми)",
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "entityType",
           "in" : "query",
@@ -1156,6 +1259,23 @@
           }
         }
       },
+      "Review" : {
+        "type" : "object",
+        "properties" : {
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1
+          },
+          "message" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "message" ]
+      },
       "RegisterRequest" : {
         "type" : "object",
         "description" : "Регистрация пассажира",
@@ -1386,6 +1506,54 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/BookingResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Entry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResponseEntry" : {
+        "type" : "object",
+        "description" : "Страница коллекции",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
             }
           },
           "page" : {

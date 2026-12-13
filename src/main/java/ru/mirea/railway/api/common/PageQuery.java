@@ -36,13 +36,19 @@ public record PageQuery(int page, int size, String orderByColumn, boolean descen
         if (p < 0) {
             throw new ValidationException("page", "номер страницы не может быть отрицательным.");
         }
+        if (s > 0 && p > Integer.MAX_VALUE / s) {
+            throw new ValidationException("page", "слишком большой номер страницы.");
+        }
         if (s < 1 || s > MAX_SIZE) {
             throw new ValidationException("size", "размер страницы должен быть от 1 до " + MAX_SIZE + ".");
         }
         String field = defaultField;
         boolean desc = false;
         if (sort != null && !sort.isBlank()) {
-            String[] parts = sort.split(",");
+            String[] parts = sort.split(",", -1);
+            if (parts.length > 2) {
+                throw new ValidationException("sort", "укажите одно поле и направление сортировки.");
+            }
             field = parts[0].trim();
             if (parts.length > 1) {
                 String dir = parts[1].trim().toLowerCase(Locale.ROOT);

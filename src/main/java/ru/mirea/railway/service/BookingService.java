@@ -65,6 +65,9 @@ public class BookingService {
             throw new BusinessException("Не указан ID брони для обновления");
         }
         Booking existing = findById(booking.getId());
+        if (existing.getStatus() == BookingStatus.CANCELLED || existing.getStatus() == BookingStatus.COMPLETED) {
+            throw new ConflictException(BookingValidator.STATUS, "отменённую или завершённую бронь изменить нельзя.");
+        }
 
         // Окно «не в прошлом и не дальше года» проверяем, только если
         // дату/время меняют — иначе нельзя исправить прошедшую поездку.

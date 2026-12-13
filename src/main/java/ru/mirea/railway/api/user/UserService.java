@@ -4,6 +4,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.mirea.railway.api.audit.AuditService;
+import ru.mirea.railway.api.auth.RefreshTokenRepository;
 import ru.mirea.railway.api.common.PageQuery;
 import ru.mirea.railway.api.common.PageResponse;
 import ru.mirea.railway.api.security.CurrentUser;
@@ -27,9 +28,11 @@ public class UserService {
     private final PassengerRepository passengers;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final RefreshTokenRepository sessions;
 
     public UserService(UserRepository users, PassengerRepository passengers,
-                       PasswordEncoder passwordEncoder, AuditService audit) {
+                       PasswordEncoder passwordEncoder, AuditService audit, RefreshTokenRepository sessions) {
+        this.sessions = sessions;
         this.users = users;
         this.passengers = passengers;
         this.passwordEncoder = passwordEncoder;
@@ -72,6 +75,9 @@ public class UserService {
         }
         requirePassengerLink(role, passengerId);
         users.update(id, role, enabled, passengerId);
+        if (!enabled || role != u.role() || !java.util.Objects.equals(passengerId, u.passengerId())) {
+            sessions.revokeAllForUser(id);
+        }
         audit.log(actor, AuditService.UPDATE, AuditService.USER, id,
                 "роль " + role + ", активен: " + enabled);
         return get(id);

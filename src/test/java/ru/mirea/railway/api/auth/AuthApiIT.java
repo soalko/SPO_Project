@@ -126,6 +126,7 @@ class AuthApiIT extends AbstractApiIT {
         String refresh = tokens.get("refreshToken").asText();
         mvc.perform(auth(post("/api/v1/auth/logout"), access).content(body(Map.of("refreshToken", refresh))))
                 .andExpect(status().isNoContent());
+        mvc.perform(auth(get("/api/v1/auth/me"), access)).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("refreshToken", refresh)))).andExpect(status().isUnauthorized());
     }

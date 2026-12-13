@@ -7,3 +7,5 @@ application-local.yml
 .env
 *.iml
 .pr3
+src/main/resources/db.properties
+.demo
